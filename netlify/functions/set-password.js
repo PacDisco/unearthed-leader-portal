@@ -1,4 +1,4 @@
-import { createToken } from "./_shared/auth.js";
+import { createToken, effectiveAdminRole } from "./_shared/auth.js";
 import { hashPassword } from "./_shared/password.js";
 import { leaderPortalIdsForEmail } from "./_shared/portal-access.js";
 
@@ -86,7 +86,7 @@ export async function handler(event) {
 
     // The set-password page logs the user straight in, so hand back a
     // signed session token (and their role) just like login.js does.
-    const adminRole = contact.properties?.admin_role || null;
+    const adminRole = effectiveAdminRole(contact.properties?.admin_role);
     const cleanEmail = String(email).toLowerCase().trim();
 
     // Leader-portal gate (mirrors login.js): only admins or staff

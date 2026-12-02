@@ -222,13 +222,31 @@ export async function bumpTokenVersion(email) {
   }
 }
 
-// Any non-empty admin_role counts as admin — this matches the portal's
-// existing model where assigning any admin_role (Founder, Director, School
-// Support Manager, …) grants admin access. The literal "user" never does.
+// admin_role values that mark FIELD STAFF, not office admins. These people
+// must only see the trips they're assigned to (Teacher / Trip Leader
+// association label on the Portal), so they never count as admin here.
+// "Instructor" is shared with the Pacific Discovery side of HubSpot, so the
+// value stays on the contact — the portal just treats it as a leader.
+const SCOPED_STAFF_ROLES = new Set(["instructor", "trip leader", "teacher", "expedition leader"]);
+
+export function isScopedStaffRole(role) {
+  return SCOPED_STAFF_ROLES.has(String(role || "").trim().toLowerCase());
+}
+
+// The admin_role that actually grants admin access, or null. Use this
+// anywhere a raw HubSpot admin_role is turned into a session role.
+export function effectiveAdminRole(role) {
+  const r = String(role || "").trim();
+  if (!r || r.toLowerCase() === "user" || isScopedStaffRole(r)) return null;
+  return r;
+}
+
+// Any other non-empty admin_role counts as admin (Admin, School Support
+// Manager, Expedition Planning Manager, …). Checked against the token's role,
+// so sessions issued to Instructors before this change lose admin at once.
 export function isAdmin(session) {
   if (!session || !session.role) return false;
-  const r = String(session.role).trim().toLowerCase();
-  return r.length > 0 && r !== "user";
+  return effectiveAdminRole(session.role) !== null;
 }
 
 function jsonError(statusCode, message) {

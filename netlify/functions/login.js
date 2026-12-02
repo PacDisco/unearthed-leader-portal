@@ -21,7 +21,7 @@
 // "assigned-trips only" authorization in _shared/portal-access.js applies to
 // them — only true admins bypass trip scoping.
 
-import { createToken } from "./_shared/auth.js";
+import { createToken, effectiveAdminRole } from "./_shared/auth.js";
 import { verifyPassword, hashPassword } from "./_shared/password.js";
 
 const PORTAL_OBJECT_ID = "2-58156993";
@@ -179,7 +179,9 @@ export async function handler(event) {
     // Password is correct. Now confirm the contact is allowed into the
     // leader portal: either they're an admin, or they have a Teacher /
     // Trip Leader association on at least one Portal.
-    const adminRole = contact.properties?.admin_role || null;
+    // Instructor (field staff) is NOT an admin: they fall through to the
+    // leader check and are scoped to their own trips.
+    const adminRole = effectiveAdminRole(contact.properties?.admin_role);
     let leaderRole = null;
 
     if (!adminRole) {

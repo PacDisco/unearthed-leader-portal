@@ -21,7 +21,7 @@
 
 import crypto from "crypto";
 import nodemailer from "nodemailer";
-import { authenticateAdmin } from "./_shared/auth.js";
+import { authenticateAdmin, effectiveAdminRole } from "./_shared/auth.js";
 
 // Roles the FORM is allowed to ASSIGN to a new admin. The form's dropdown
 // is hardcoded to these two — these are the only roles that show up as
@@ -101,7 +101,7 @@ export async function handler(event) {
     //    the form lets you assign — so e.g. a "Founder" or "Director"
     //    can also invite School Support Managers / Expedition Planning Managers.
     const inviter = await findContactByEmail(inviterEmail, headers);
-    const inviterRole = (inviter?.properties?.admin_role || "").trim();
+    const inviterRole = effectiveAdminRole(inviter?.properties?.admin_role) || "";
     if (!inviter || !inviterRole) {
       console.warn(`[admin-invite] Refused — caller ${inviterEmail} has no admin_role set`);
       return jsonResponse(403, { error: "You must be an admin to send invites." });
